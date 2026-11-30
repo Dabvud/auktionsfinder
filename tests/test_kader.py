@@ -45,7 +45,7 @@ def test_verein_stichwoerter_bleiben(fixture_json, vereine):
     vorher = deepcopy(vereine["bvb"])
     _, neu = importiere_kader({"zu_haeufig": [], "spieler": []}, vereine, "BL1", fixture_json("fd_bl1_teams.json")["teams"][:1], 2026)
     assert neu["bvb"] == vorher
-    assert sorted(neu) == ["bvb"]
+    assert sorted(neu) == sorted(vereine)
 
 
 def test_wechsel(spieler_fabrik, fixture_json, vereine):
