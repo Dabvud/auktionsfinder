@@ -1,3 +1,17 @@
 {
- "suchen": []
+ "suchen": [
+  {
+   "id": "bvb",
+   "name": "BVB",
+   "filter": {
+    "typ": "alle",
+    "liga": null,
+    "verein": "bvb",
+    "spieler": null,
+    "gruppe": null,
+    "max_preis": null
+   },
+   "sofortkauf": true
+  }
+ ]
 }
