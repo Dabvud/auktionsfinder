@@ -130,8 +130,10 @@ def auktion_fabrik(jetzt):
 @pytest.fixture
 def daten_ordner(tmp_path, spieler_daten):
     daten = tmp_path / "daten"
-    for name in ("spieler.json", "vereine.json", "kartentypen.json", "suchen.json"):
+    for name in ("spieler.json", "vereine.json", "kartentypen.json"):
         schreibe(daten / name, lies(WURZEL / "daten" / name))
+    # Gespeicherte Suchen des echten Repos dürfen die Tests nicht beeinflussen.
+    schreibe(daten / "suchen.json", {"suchen": []})
     schreibe(daten / "laufend.json", {"auktionen": []})
     schreibe(daten / "archiv/index.json", {"tage": []})
     schreibe(daten / "spieler.json", spieler_daten)
