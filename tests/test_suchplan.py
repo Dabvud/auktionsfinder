@@ -3,6 +3,7 @@ from dataclasses import FrozenInstanceError, is_dataclass
 import pytest
 
 from finder.spieler import baue_index
+import finder.suchplan as suchplan_modul
 from finder.suchplan import Suche, oder_gruppen, plane_suchen
 
 
@@ -78,3 +79,51 @@ def test_plan_ueberspringt_unbrauchbare_namen(kartentypen, vereine, spieler_fabr
                          spieler_fabrik("ibarbo", "Ibarbo", gruppen=["favorit"])]}
     plan = plane_suchen(kartentypen, {"suchen": [gespeichert(gruppe="favorit")]}, baue_index(daten), vereine)
     assert {suche.q for suche in plan if suche.typ == "alle"} == {"(ibarbo)"}
+
+
+def test_sofortkauf_nur_markierte(spieler_daten):
+    index = baue_index(spieler_daten)
+    assert suchplan_modul.plane_sofortkauf({"suchen": [gespeichert(verein="bvb")]}, index) == []
+    assert suchplan_modul.plane_sofortkauf({"suchen": [
+        {**gespeichert(verein="bvb"), "sofortkauf": False},
+        {**gespeichert(), "sofortkauf": True},
+    ]}, index) == []
+
+
+def test_sofortkauf_verein(spieler_daten):
+    suchen = {"suchen": [{**gespeichert(verein="bvb", typ="auto"), "sofortkauf": True}]}
+    plan = suchplan_modul.plane_sofortkauf(suchen, baue_index(spieler_daten))
+    assert [(s.q, s.aspekt) for s in plan] == [("(haaland, reus)", True), ("(haaland, reus)", False)]
+    assert all(s.typ == "alle" for s in plan)
+
+
+def test_sofortkauf_liga(spieler_daten):
+    suchen = {"suchen": [{**gespeichert(liga="PL"), "sofortkauf": True}]}
+    plan = suchplan_modul.plane_sofortkauf(suchen, baue_index(spieler_daten))
+    assert [(s.q, s.aspekt) for s in plan] == [("(haaland)", True), ("(haaland)", False)]
+
+
+def test_sofortkauf_entdoppelt(spieler_daten):
+    suche = {**gespeichert(verein="bvb"), "sofortkauf": True}
+    plan = suchplan_modul.plane_sofortkauf({"suchen": [suche, {**suche, "id": "zweite"}]},
+                                         baue_index(spieler_daten))
+    assert [(s.q, s.aspekt) for s in plan] == [("(haaland, reus)", True), ("(haaland, reus)", False)]
+
+
+@pytest.mark.parametrize(("filterwerte", "erwartet"), [
+    ({"gruppe": "x"}, ["(ibarbo, reus)" for _ in range(2)]),
+    ({"spieler": "reus"}, ["(reus)" for _ in range(2)]),
+    ({"verein": "bvb", "liga": "PL", "gruppe": "x"}, ["(ibarbo)" for _ in range(2)]),
+    ({"liga": "unbekannt"}, []),
+])
+def test_sofortkauf_nachnamen(spieler_fabrik, filterwerte, erwartet):
+    daten = {"spieler": [
+        spieler_fabrik("reus", "Marco Réus", gruppen=["x"]),
+        spieler_fabrik("reus2", "Anderer Reus", gruppen=["x"]),
+        spieler_fabrik("ibarbo", "Víctor Ibarbo", liga="PL", gruppen=["x"]),
+        spieler_fabrik("leer", "!!!", gruppen=["x"]),
+        spieler_fabrik("lang", "x" * 91, gruppen=["x"]),
+    ]}
+    suchen = {"suchen": [{**gespeichert(**filterwerte), "sofortkauf": True}]}
+    plan = suchplan_modul.plane_sofortkauf(suchen, baue_index(daten))
+    assert [s.q for s in plan] == erwartet

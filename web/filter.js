@@ -109,3 +109,28 @@ export function findeSpieler(name, spielerListe) {
     [s.name, ...(s.suchnamen || [])].some(n => vereinheitliche(n) === gesucht));
   return treffer.length === 1 ? treffer[0].id : null;
 }
+
+/** Passende Spieler und maximale Festpreis-Abfragen wie in finder/suchplan.py zählen. */
+export function sofortkaufUmfang(filter, spielerListe) {
+  if (!['spieler', 'verein', 'gruppe', 'liga'].some(feld => filter[feld])) {
+    return { spieler: 0, abfragen: 0 };
+  }
+  const spieler = spielerListe.filter(s =>
+    (!filter.spieler || s.id === filter.spieler)
+    && (!filter.verein || (s.vereine || []).some(v => v.verein === filter.verein))
+    && (!filter.gruppe || (s.gruppen || []).includes(filter.gruppe))
+    && (!filter.liga || s.liga === filter.liga));
+  const namen = [...new Set(spieler.map(s => vereinheitliche(s.name).split(' ').at(-1))
+    .filter(name => name && name.length <= 90))].sort();
+  let gruppen = 0;
+  let aktuell = [];
+  for (const name of namen) {
+    if (aktuell.length && `(${[...aktuell, name].join(', ')})`.length > 100) {
+      gruppen += 1;
+      aktuell = [];
+    }
+    aktuell.push(name);
+  }
+  if (aktuell.length) gruppen += 1;
+  return { spieler: spieler.length, abfragen: gruppen * 2 * 5 };
+}

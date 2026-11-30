@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { STANDARD, filtere, findeSpieler, auflage } from './filter.js';
+import { STANDARD, filtere, findeSpieler, auflage, sofortkaufUmfang } from './filter.js';
 
 const jetzt = new Date('2026-11-06T12:00:00Z');
 const spielerById = {
@@ -22,6 +22,30 @@ const vereine = {
   bayern: { name: 'Bayern München', liga: 'BL1', stichwoerter: ['bayern'] },
   cagliari: { name: 'Cagliari Calcio', liga: 'SA', stichwoerter: ['cagliari'] },
 };
+
+test('sofortkaufUmfang zählt Spieler und Abfragen', () => {
+  const spieler = Object.entries(spielerById).map(([id, s]) => ({ id, ...s }));
+  assert.deepEqual(sofortkaufUmfang({ verein: 'bvb' }, spieler), { spieler: 1, abfragen: 10 });
+  assert.deepEqual(sofortkaufUmfang({}, spieler), { spieler: 0, abfragen: 0 });
+  assert.deepEqual(sofortkaufUmfang({ typ: 'auto', text: 'reus' }, spieler), { spieler: 0, abfragen: 0 });
+  assert.deepEqual(sofortkaufUmfang({ spieler: 'victor-ibarbo' }, spieler), { spieler: 1, abfragen: 10 });
+  assert.deepEqual(sofortkaufUmfang({ liga: 'BL1' }, spieler), { spieler: 1, abfragen: 10 });
+  assert.deepEqual(sofortkaufUmfang({ verein: 'bvb', liga: 'BL1' }, spieler), { spieler: 0, abfragen: 0 });
+  const viele = Array.from({ length: 30 }, (_, nr) => ({
+    id: `spieler${nr}`, name: `Vorname nachname${String(nr).padStart(2, '0')}`, gruppen: ['x'],
+  }));
+  assert.deepEqual(sofortkaufUmfang({ gruppe: 'x' }, viele), { spieler: 30, abfragen: 40 });
+});
+
+test('sofortkaufUmfang normalisiert und entdoppelt Nachnamen und überspringt unbrauchbare Namen', () => {
+  const spieler = [
+    { name: 'Marco Réus' }, { name: 'Anderer Reus' }, { name: 'Víctor Ibarbo' },
+    { name: '!!!' }, { name: 'x'.repeat(91) },
+  ].map((s, nr) => ({ id: String(nr), gruppen: ['x'], ...s }));
+  assert.deepEqual(sofortkaufUmfang({ gruppe: 'x' }, spieler), { spieler: 5, abfragen: 10 });
+  assert.deepEqual(sofortkaufUmfang({ spieler: '3' }, spieler), { spieler: 1, abfragen: 0 });
+  assert.deepEqual(sofortkaufUmfang({ spieler: '4' }, spieler), { spieler: 1, abfragen: 0 });
+});
 
 function auktion(item_id, aenderungen = {}) {
   return {

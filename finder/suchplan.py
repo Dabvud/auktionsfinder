@@ -39,6 +39,13 @@ def _passt(spieler: dict, filterwerte: dict) -> bool:
     )
 
 
+def _nachnamen(index: SpielerIndex, filterwerte: dict) -> list[str]:
+    """Brauchbare Nachnamen passend zur Auswahl eindeutig sortieren."""
+    # Unbrauchbare Namen überspringen statt den ganzen Lauf abzubrechen.
+    return sorted({teile[-1] for s in index.spieler.values() if _passt(s, filterwerte)
+                   if (teile := vereinheitliche(s["name"]).split()) and len(teile[-1]) <= 90})
+
+
 def plane_suchen(kartentypen: dict, suchen: dict, index: SpielerIndex, vereine: dict) -> list[Suche]:
     """Jede eindeutige Abfrage mit und ohne Fussball-Aspekt planen."""
     abfragen = [(q, typ) for typ, konfiguration in kartentypen["typen"].items()
@@ -48,8 +55,18 @@ def plane_suchen(kartentypen: dict, suchen: dict, index: SpielerIndex, vereine: 
         if filterwerte.get("typ") != "alle" or not any(
                 filterwerte.get(feld) for feld in ("spieler", "verein", "gruppe")):
             continue
-        # Unbrauchbare Namen (nur Sonderzeichen, überlang) überspringen statt den ganzen Lauf abzubrechen.
-        namen = sorted({teile[-1] for s in index.spieler.values() if _passt(s, filterwerte)
-                        if (teile := vereinheitliche(s["name"]).split()) and len(teile[-1]) <= 90})
-        abfragen.extend((q, "alle") for q in oder_gruppen(namen))
+        abfragen.extend((q, "alle") for q in oder_gruppen(_nachnamen(index, filterwerte)))
     return list(dict.fromkeys(Suche(q, typ, aspekt) for q, typ in abfragen for aspekt in (True, False)))
+
+
+def plane_sofortkauf(suchen: dict, index: SpielerIndex) -> list[Suche]:
+    """Festpreis-Abfragen für markierte Suchen mit Spielerauswahl planen."""
+    abfragen = []
+    for suche in suchen.get("suchen", []):
+        filterwerte = suche["filter"]
+        if suche.get("sofortkauf") is not True or not any(
+                filterwerte.get(feld) for feld in ("spieler", "verein", "gruppe", "liga")):
+            continue
+        abfragen.extend(Suche(q, "alle", aspekt)
+                        for q in oder_gruppen(_nachnamen(index, filterwerte)) for aspekt in (True, False))
+    return list(dict.fromkeys(abfragen))
