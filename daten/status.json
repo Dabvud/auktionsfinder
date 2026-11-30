@@ -1,11 +1,15 @@
 {
- "start": "2026-11-09T18:40:22Z",
- "ende": "2026-11-09T18:49:44Z",
+ "start": "2026-11-30T11:06:26Z",
+ "ende": "2026-11-30T11:13:42Z",
  "ok": true,
  "fehler": null,
- "gefunden": 20470,
- "neu": 4803,
- "beendet": 5315,
- "abfragen": 527,
- "warnungen": []
+ "gefunden": 23640,
+ "neu": 23640,
+ "beendet": 21023,
+ "abfragen": 529,
+ "warnungen": [
+  "Preisband mit mehr als 10000 Treffern abgeschnitten"
+ ],
+ "sofortkauf_gefunden": 0,
+ "sofortkauf_abfragen": 0
 }
