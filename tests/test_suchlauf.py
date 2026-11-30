@@ -34,7 +34,8 @@ def test_lauf_schreibt_laufend_und_status(daten_ordner, fake_client, fixture_jso
     assert status["abfragen"] == 10
     assert status["warnungen"] == ["Preisband abgeschnitten"]
     assert json_lesen(daten_ordner / "status.json") == status
-    assert set(status) == {"start", "ende", "ok", "fehler", "gefunden", "neu", "beendet", "abfragen", "warnungen"}
+    assert set(status) == {"start", "ende", "ok", "fehler", "gefunden", "neu", "beendet", "abfragen", "warnungen",
+                           "sofortkauf_gefunden", "sofortkauf_abfragen"}
     assert status["ende"].endswith("Z") == True
     assert datetime.fromisoformat(status["ende"].replace("Z", "+00:00")).tzinfo == timezone.utc
     assert len(client.aufrufe) == 10
@@ -191,3 +192,153 @@ def test_abfragegrenze_stoppt_sauber(daten_ordner, fake_client, fixture_json, js
     assert status["ok"] == True
     assert any("Abfragegrenze" in w for w in status["warnungen"])
     assert json_lesen(daten_ordner / "laufend.json")["auktionen"] != []
+
+
+@pytest.fixture
+def sofortkauf_suche(daten_ordner, json_schreiben):
+    json_schreiben(daten_ordner / "suchen.json", {"suchen": [{
+        "id": "bvb", "name": "BVB", "filter": {"typ": "alle", "verein": "bvb"}, "sofortkauf": True,
+    }]})
+
+
+@pytest.fixture
+def sofortkauf_item(fixture_json):
+    item = fixture_json("ebay_seite1.json")["itemSummaries"][0]
+    for feld in ("itemEndDate", "currentBidPrice", "bidCount"):
+        item.pop(feld, None)
+    item.update(title="Topps Marco Reus", buyingOptions=["FIXED_PRICE"],
+                price={"value": "15.00", "currency": "EUR"})
+    return item
+
+
+def test_sofortkauf_wird_geschrieben(
+    daten_ordner, fake_client, sofortkauf_suche, sofortkauf_item, json_lesen, jetzt,
+):
+    client = fake_client(sofortkauf_antwort=lambda q, aspekt: [sofortkauf_item])
+    status = suchlauf(daten_ordner, client, jetzt)
+    angebote = json_lesen(daten_ordner / "sofortkauf.json")["auktionen"]
+    assert status["ok"] == True
+    assert len(angebote) == 1
+    assert angebote[0]["item_id"] == sofortkauf_item["itemId"]
+    assert angebote[0]["spieler"] == ["marco-reus"]
+    assert angebote[0]["ende"] is None
+    assert angebote[0]["preis_cent"] == 1500
+    assert angebote[0]["zuerst_gesehen"] == angebote[0]["zuletzt_gesehen"] == jetzt
+    assert client.sofortkauf_aufrufe == [("(haaland, reus)", True), ("(haaland, reus)", False)]
+    assert status["sofortkauf_gefunden"] == 1
+    assert status["sofortkauf_abfragen"] == 2
+    assert status["abfragen"] == len(client.aufrufe) + 2
+    assert status["gefunden"] == 0
+    assert json_lesen(daten_ordner / "laufend.json") == {"auktionen": []}
+
+
+def test_sofortkauf_behaelt_zuerst_gesehen(
+    daten_ordner, fake_client, sofortkauf_suche, sofortkauf_item, auktion_fabrik,
+    json_schreiben, json_lesen, jetzt,
+):
+    alt = auktion_fabrik(zuerst_gesehen="2026-11-01T00:00:00Z", zuletzt_gesehen="2026-11-02T00:00:00Z")
+    verschwunden = auktion_fabrik("verschwunden", zuerst_gesehen="2026-10-01T00:00:00Z")
+    json_schreiben(daten_ordner / "sofortkauf.json", {"auktionen": [alt, verschwunden]})
+    neu = {**sofortkauf_item, "itemId": "neu"}
+    client = fake_client(sofortkauf_antwort=lambda q, aspekt: [sofortkauf_item, neu])
+    status = suchlauf(daten_ordner, client, jetzt)
+    angebote = json_lesen(daten_ordner / "sofortkauf.json")["auktionen"]
+    assert status["ok"] == True
+    assert [a["item_id"] for a in angebote] == ["neu", alt["item_id"]]
+    assert angebote[1]["zuerst_gesehen"] == alt["zuerst_gesehen"]
+    assert angebote[1]["zuletzt_gesehen"] == jetzt
+    assert angebote[1]["preis_cent"] == 1500
+    assert status["sofortkauf_gefunden"] == 2
+
+
+def test_sofortkauf_ohne_markierte_suche_leer(
+    daten_ordner, fake_client, auktion_fabrik, json_schreiben, json_lesen, jetzt,
+):
+    json_schreiben(daten_ordner / "sofortkauf.json", {"auktionen": [auktion_fabrik()]})
+    client = fake_client()
+    status = suchlauf(daten_ordner, client, jetzt)
+    assert status["ok"] == True
+    assert json_lesen(daten_ordner / "sofortkauf.json") == {"auktionen": []}
+    assert client.sofortkauf_aufrufe == []
+    assert status["sofortkauf_gefunden"] == status["sofortkauf_abfragen"] == 0
+
+
+def test_sofortkauf_grenze(
+    daten_ordner, fake_client, sofortkauf_suche, sofortkauf_item, json_lesen, jetzt, monkeypatch,
+):
+    auktionsabfragen = len(suchlauf_modul.plane_suchen(
+        json_lesen(daten_ordner / "kartentypen.json"), json_lesen(daten_ordner / "suchen.json"),
+        suchlauf_modul.baue_index(json_lesen(daten_ordner / "spieler.json")),
+        json_lesen(daten_ordner / "vereine.json")))
+    monkeypatch.setattr(suchlauf_modul, "MAX_ABFRAGEN", auktionsabfragen + 1)
+    client = fake_client(sofortkauf_antwort=lambda q, aspekt: [sofortkauf_item])
+    status = suchlauf(daten_ordner, client, jetzt)
+    assert status["ok"] == True
+    assert len(client.aufrufe) == auktionsabfragen
+    assert client.sofortkauf_aufrufe == [("(haaland, reus)", True)]
+    assert status["sofortkauf_abfragen"] == 1
+    assert status["sofortkauf_gefunden"] == 1
+    assert status["abfragen"] == auktionsabfragen + 1
+    assert status["warnungen"] == [
+        f"Abfragegrenze {auktionsabfragen + 1} erreicht, restliche Suchen im nächsten Lauf"]
+    assert [a["item_id"] for a in json_lesen(daten_ordner / "sofortkauf.json")["auktionen"]] == [
+        sofortkauf_item["itemId"]]
+
+
+def test_sofortkauf_fehler_laesst_daten_unveraendert(
+    daten_ordner, fake_client, sofortkauf_suche, sofortkauf_item, auktion_fabrik,
+    json_schreiben, json_lesen, jetzt,
+):
+    json_schreiben(daten_ordner / "laufend.json", {"auktionen": [auktion_fabrik(ende="2026-10-31T23:00:00Z")]})
+    json_schreiben(daten_ordner / "sofortkauf.json", {"auktionen": [auktion_fabrik()]})
+    json_schreiben(daten_ordner / "favoriten.json", {"namen": ["Víctor Ibarbo"]})
+    vorher = {p.relative_to(daten_ordner): p.read_bytes() for p in daten_ordner.rglob("*.json")}
+
+    def antwort(q, aspekt):
+        if not aspekt:
+            raise EbayFehler("Sofortkauf fehlgeschlagen")
+        return [sofortkauf_item]
+
+    client = fake_client(sofortkauf_antwort=antwort)
+    status = suchlauf(daten_ordner, client, jetzt)
+    assert status["ok"] == False
+    assert status["fehler"] == "Sofortkauf fehlgeschlagen"
+    assert status["sofortkauf_abfragen"] == 2
+    assert json_lesen(daten_ordner / "status.json") == status
+    assert {p.relative_to(daten_ordner): p.read_bytes() for p in daten_ordner.rglob("*.json")
+            if p.name != "status.json"} == vorher
+
+
+@pytest.mark.parametrize(("aspekt", "titel", "anzahl"), [
+    (False, "Topps Basketball Unbekannt", 0),
+    (True, "Topps Basketball Unbekannt", 1),
+    (False, "Topps Marco Reus", 1),
+    (False, "BVB Unbekannt", 1),
+    (False, "UEFA Champions League Unbekannt", 1),
+])
+def test_sofortkauf_behalte_regel(
+    daten_ordner, fake_client, sofortkauf_suche, sofortkauf_item, json_lesen, jetzt, aspekt, titel, anzahl,
+):
+    item = {**sofortkauf_item, "title": titel}
+    client = fake_client(sofortkauf_antwort=lambda q, a: [item] if a == aspekt else [])
+    status = suchlauf(daten_ordner, client, jetzt)
+    assert status["ok"] == True
+    assert len(json_lesen(daten_ordner / "sofortkauf.json")["auktionen"]) == anzahl
+    assert status["sofortkauf_gefunden"] == anzahl
+
+
+def test_sofortkauf_vereinigt_zuordnungen(
+    daten_ordner, fake_client, sofortkauf_suche, sofortkauf_item, json_lesen, jetzt,
+):
+    def antwort(q, aspekt):
+        assert len(client.aufrufe) == 12
+        return [{**sofortkauf_item, "title": "Marco Reus Auto" if aspekt else "Erling Haaland Relic"}]
+
+    client = fake_client(sofortkauf_antwort=antwort)
+    status = suchlauf(daten_ordner, client, jetzt)
+    angebote = json_lesen(daten_ordner / "sofortkauf.json")["auktionen"]
+    assert status["ok"] == True
+    assert len(angebote) == 1
+    assert angebote[0]["spieler"] == ["erling-haaland", "marco-reus"]
+    assert angebote[0]["vereine"] == ["bvb", "manchester-city"]
+    assert angebote[0]["typen"] == ["auto", "relic"]

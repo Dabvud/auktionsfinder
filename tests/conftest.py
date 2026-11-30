@@ -40,16 +40,23 @@ class FakeHttp:
 
 
 class FakeEbayClient:
-    def __init__(self, antwort=None, warnungen=()):
+    def __init__(self, antwort=None, warnungen=(), sofortkauf_antwort=None):
         self.antwort = antwort or (lambda q, aspekt: [])
+        self.sofortkauf_antwort = sofortkauf_antwort or (lambda q, aspekt: [])
         self.warnungen = list(warnungen)
         self.abfragen = 0
         self.aufrufe = []
+        self.sofortkauf_aufrufe = []
 
     def suche(self, q, aspekt):
         self.abfragen += 1
         self.aufrufe.append((q, aspekt))
         return deepcopy(self.antwort(q, aspekt))
+
+    def suche_sofortkauf(self, q, aspekt):
+        self.abfragen += 1
+        self.sofortkauf_aufrufe.append((q, aspekt))
+        return deepcopy(self.sofortkauf_antwort(q, aspekt))
 
 
 @pytest.fixture(autouse=True)

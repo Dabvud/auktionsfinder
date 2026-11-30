@@ -5,12 +5,12 @@ from datetime import datetime, timezone
 import os
 from pathlib import Path
 
-from .archiv import archiviere, einpflegen
+from .archiv import _vereinige, archiviere, einpflegen
 from .ebay import EbayClient, zu_auktion
 from .erkennung import erkenne
 from .jsondatei import lese_json, schreibe_auktionen, schreibe_json
 from .spieler import baue_index, pflege_favoriten
-from .suchplan import plane_suchen
+from .suchplan import plane_sofortkauf, plane_suchen
 
 # Tageskontingent eBay 5000: zwei geplante Läufe plus einige "Jetzt suchen" müssen hineinpassen.
 MAX_ABFRAGEN = 1500
@@ -22,7 +22,8 @@ def _jetzt() -> str:
 
 def _status(jetzt: str) -> dict:
     return {"start": jetzt, "ende": jetzt, "ok": False, "fehler": None,
-            "gefunden": 0, "neu": 0, "beendet": 0, "abfragen": 0, "warnungen": []}
+            "gefunden": 0, "neu": 0, "beendet": 0, "abfragen": 0, "warnungen": [],
+            "sofortkauf_gefunden": 0, "sofortkauf_abfragen": 0}
 
 
 def _fehlertext(fehler: Exception) -> str:
@@ -40,6 +41,7 @@ def suchlauf(daten: Path, client: EbayClient, jetzt: str) -> dict:
     """Alle Suchen vor dem ersten Schreiben von Auktionsdaten abschliessen."""
     daten = Path(daten)
     status = _status(jetzt)
+    sofortkauf_start = None
     try:
         spieler_alt = lese_json(daten / "spieler.json", {"spieler": []})
         spieler_daten = pflege_favoriten(spieler_alt, lese_json(daten / "favoriten.json", {"namen": []})["namen"])
@@ -50,6 +52,8 @@ def suchlauf(daten: Path, client: EbayClient, jetzt: str) -> dict:
         # Favoriten: alle Karten dieser Spieler suchen, wie eine gespeicherte Suche "alle Karten".
         suchen = {"suchen": [*suchen.get("suchen", []), {"filter": {"typ": "alle", "gruppe": "favorit"}}]}
         laufend = lese_json(daten / "laufend.json", {"auktionen": []})["auktionen"]
+        sofortkauf_alt = {a["item_id"]: a for a in lese_json(
+            daten / "sofortkauf.json", {"auktionen": []})["auktionen"]}
         gefunden = []
         for suche in plane_suchen(kartentypen, suchen, index, vereine):
             if client.abfragen >= MAX_ABFRAGEN:
@@ -60,15 +64,37 @@ def suchlauf(daten: Path, client: EbayClient, jetzt: str) -> dict:
                 erk = erkenne(summary["title"], suche.typ, index, vereine, kartentypen)
                 if suche.aspekt or erk.spieler or erk.vereine or erk.fussball:
                     gefunden.append(zu_auktion(summary, erk, jetzt))
+        sofortkauf = {}
+        sofortkauf_start = client.abfragen
+        for suche in plane_sofortkauf(suchen, index):
+            if client.abfragen >= MAX_ABFRAGEN:
+                warnung = f"Abfragegrenze {MAX_ABFRAGEN} erreicht, restliche Suchen im nächsten Lauf"
+                if warnung not in client.warnungen:
+                    client.warnungen.append(warnung)
+                break
+            for summary in client.suche_sofortkauf(suche.q, suche.aspekt):
+                erk = erkenne(summary["title"], "alle", index, vereine, kartentypen)
+                if suche.aspekt or erk.spieler or erk.vereine or erk.fussball:
+                    treffer = zu_auktion(summary, erk, jetzt)
+                    kennung = treffer["item_id"]
+                    if kennung in sofortkauf_alt:
+                        treffer["zuerst_gesehen"] = sofortkauf_alt[kennung]["zuerst_gesehen"]
+                    sofortkauf[kennung] = (_vereinige(sofortkauf[kennung], treffer)
+                                            if kennung in sofortkauf else treffer)
+        angebote = sorted(sofortkauf.values(), key=lambda a: a["zuerst_gesehen"], reverse=True)
         aktiv, beendet, neu = einpflegen(laufend, gefunden, jetzt)
         archiviere(beendet, daten / "archiv")
         schreibe_auktionen(daten / "laufend.json", aktiv)
+        schreibe_auktionen(daten / "sofortkauf.json", angebote)
         if spieler_daten != spieler_alt:
             schreibe_json(daten / "spieler.json", spieler_daten)
-        status.update(ok=True, gefunden=len({a["item_id"] for a in gefunden}), neu=neu, beendet=len(beendet))
+        status.update(ok=True, gefunden=len({a["item_id"] for a in gefunden}), neu=neu, beendet=len(beendet),
+                      sofortkauf_gefunden=len(angebote))
     except Exception as fehler:
         status["fehler"] = _fehlertext(fehler)
     finally:
+        if sofortkauf_start is not None:
+            status["sofortkauf_abfragen"] = client.abfragen - sofortkauf_start
         status.update(ende=_jetzt(), abfragen=client.abfragen,
                       warnungen=[_fehlertext(Exception(w)) for w in client.warnungen])
         schreibe_json(daten / "status.json", status)
