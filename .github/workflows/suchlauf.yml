@@ -1,8 +1,6 @@
 name: suchlauf
 
 on:
-  schedule:
-    - cron: "0 6,18 * * *"   # UTC: 7/19 Uhr MEZ, 8/20 Uhr MESZ
   workflow_dispatch:
 
 permissions:

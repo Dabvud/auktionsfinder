@@ -199,7 +199,7 @@ async function jetztSuchen() {
   await verfolgeLauf(start);
 }
 
-/** Läuft beim Öffnen schon eine Suche (Zeitplan oder anderes Gerät), deren Fortschritt zeigen. */
+/** Läuft beim Öffnen schon eine Suche (z. B. von einem anderen Gerät gestartet), deren Fortschritt zeigen. */
 async function laufendeSucheZeigen() {
   if (!lies(SCHLUESSEL_TOKEN) || zustand.sucheLaeuft) return;
   try {

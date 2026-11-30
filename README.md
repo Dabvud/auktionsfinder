@@ -3,7 +3,7 @@
 Findet eBay.de-Auktionen für Fußball-Sammelkarten (Autos, Relics/Patches, nummerierte Karten, Rookies), ordnet sie
 Spielern und Vereinen zu und archiviert jede gefundene Auktion dauerhaft. Läuft komplett über GitHub:
 
-- **Suchlauf** (`.github/workflows/suchlauf.yml`): täglich gegen 7 und 19 Uhr sowie per Knopf „Jetzt suchen“ in der App.
+- **Suchlauf** (`.github/workflows/suchlauf.yml`): nur per Knopf „Jetzt suchen“ in der App (kein Zeitplan).
 - **Kader** (`.github/workflows/kader.yml`): am 1. jedes Monats aktuelle Kader von football-data.org.
 - **App**: GitHub Pages unter `https://<dein-github-name>.github.io/<repo-name>/`.
 
@@ -42,7 +42,7 @@ Ohne Leerzeichen oder Zeilenumbruch am Anfang oder Ende einfügen.
 1. **Settings → Pages → Source: „GitHub Actions“**.
 2. **Actions**: falls gefragt, Workflows erlauben. Dann „kader“ → „Run workflow“, danach „suchlauf“ → „Run workflow“.
 3. Nach ein paar Minuten ist die App unter `https://<dein-github-name>.github.io/<repo-name>/` erreichbar.
-   Ab dann sucht sie täglich gegen 7 und 19 Uhr von selbst.
+   Gesucht wird nur, wenn du in der App „Jetzt suchen“ tippst.
 
 ### 6. Zugangsschlüssel für die App (zum Speichern von Suchen, Favoriten und für „Jetzt suchen“)
 github.com → Settings → Developer settings → **Fine-grained tokens → Generate new token**.
@@ -54,8 +54,8 @@ Verbesserungen an der Vorlage kommen nicht automatisch in deine Kopie.
 ## Hinweise
 
 - Endpreise: eBay liefert für beendete Auktionen keine Sammelabfrage; das Archiv zeigt den **zuletzt gesehenen** Preis.
-- GitHub pausiert Zeitpläne in Repos ohne Aktivität nach 60 Tagen. Die Daten-Commits der Suchläufe zählen als Aktivität;
-  falls der Zeitplan trotzdem pausiert, unter Actions → suchlauf → „Enable workflow“ wieder einschalten.
+- GitHub pausiert Zeitpläne (hier nur „kader“) in Repos ohne Aktivität nach 60 Tagen. Daten-Commits der Suchläufe zählen als Aktivität;
+  falls er pausiert, unter Actions → kader → „Enable workflow“ wieder einschalten.
 - Messergebnisse zur eBay-Suche: `docs/klaerung.md`.
 
 ## Entwicklung
