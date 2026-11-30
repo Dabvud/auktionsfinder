@@ -108,6 +108,65 @@ def test_alle_seiten(fake_http, fixture_json, url_parameter):
     assert client.abfragen == 3
 
 
+@pytest.mark.parametrize("aspekt", [True, False])
+def test_sofortkauf_filter_und_sortierung(fake_http, fixture_json, url_parameter, aspekt):
+    vorlage = fixture_json("ebay_seite1.json")
+
+    def antwort(methode, url, header, body):
+        offset = int(url_parameter(url)["offset"][0])
+        return seite(vorlage, [], 250, offset, url)
+
+    http = fake_http(antwort)
+    client = EbayClient("id", "secret", http=http)
+    assert client.suche_sofortkauf("(reus)", aspekt) == []
+    assert len(http.suchen) == 2
+    for methode, url, header, body in http.suchen:
+        parameter = url_parameter(url)
+        assert parameter["filter"] == ["buyingOptions:{FIXED_PRICE},deliveryCountry:DE"]
+        assert "AUCTION" not in parameter["filter"][0]
+        assert "price:[" not in parameter["filter"][0]
+        assert parameter["sort"] == ["newlyListed"]
+        assert parameter["limit"] == ["200"]
+        assert parameter.get("aspect_filter") == ([ASPEKT] if aspekt else None)
+
+
+def test_sofortkauf_hoechstens_fuenf_seiten(fake_http, fixture_json, url_parameter):
+    vorlage = fixture_json("ebay_seite1.json")
+
+    def antwort(methode, url, header, body):
+        offset = int(url_parameter(url)["offset"][0])
+        elemente = [{"itemId": str(nr), "buyingOptions": ["FIXED_PRICE"]}
+                    for nr in range(offset, offset + 200)]
+        return seite(vorlage, elemente, 5000, offset, url)
+
+    http = fake_http(antwort)
+    client = EbayClient("id", "secret", http=http)
+    assert len(client.suche_sofortkauf("(reus)", True)) == 1000
+    assert [int(url_parameter(a[1])["offset"][0]) for a in http.suchen] == [0, 200, 400, 600, 800]
+    assert client.warnungen == ["Sofortkauf „(reus)“: nur die neuesten 1000 von 5000"]
+    assert client.abfragen == 6
+
+
+def test_sofortkauf_ohne_auktionen(fake_http, fixture_json):
+    vorlage = fixture_json("ebay_seite1.json")
+    auktion = {"itemId": "auktion", "buyingOptions": ["AUCTION", "FIXED_PRICE"]}
+    festpreis = {"itemId": "festpreis", "buyingOptions": ["FIXED_PRICE"]}
+    http = fake_http(lambda methode, url, header, body:
+                     seite(vorlage, [auktion, festpreis, festpreis], 3, 0, url))
+    client = EbayClient("id", "secret", http=http)
+    assert client.suche_sofortkauf("(reus)", False) == [festpreis]
+
+
+def test_sofortkauf_wenige_treffer(fake_http, fixture_json):
+    vorlage = fixture_json("ebay_seite1.json")
+    elemente = [{"itemId": str(nr), "buyingOptions": ["FIXED_PRICE"]} for nr in range(150)]
+    http = fake_http(lambda methode, url, header, body: seite(vorlage, elemente, 150, 0, url))
+    client = EbayClient("id", "secret", http=http)
+    assert client.suche_sofortkauf("(reus)", True) == elemente
+    assert len(http.suchen) == 1
+    assert client.warnungen == []
+
+
 def test_preisbaender_ueber_10000(fake_http, fixture_json):
     # Die untere Hälfte muss erneut geteilt werden; ein Treffer liegt über 10.000 Euro.
     preise = ["100.00"] * 6000 + ["3000.00"] * 5000 + ["7000.00"] * 3999 + ["15000.00"]

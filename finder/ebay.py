@@ -108,8 +108,9 @@ class EbayClient:
                 raise EbayFehler("Ungueltige eBay-Tokenantwort") from None
         return {"Authorization": f"Bearer {self._token}", "X-EBAY-C-MARKETPLACE-ID": "EBAY_DE"}
 
-    def _seite(self, q: str, aspekt: bool, band, offset=0, sort=None) -> dict:
-        filtertext = "buyingOptions:{AUCTION},deliveryCountry:DE"
+    def _seite(self, q: str, aspekt: bool, band, offset=0, sort=None,
+               optionen: str = "AUCTION") -> dict:
+        filtertext = f"buyingOptions:{{{optionen}}},deliveryCountry:DE"
         if band is not None:
             unten, oben = band
             grenze = "" if oben is None else f"{Decimal(oben) / 100:.2f}"
@@ -145,6 +146,21 @@ class EbayClient:
         """Alle Seiten in disjunkten Preisbaendern durchsuchen."""
         treffer = self._band(q, aspekt)
         return list({eintrag["itemId"]: eintrag for eintrag in treffer}.values())
+
+    def suche_sofortkauf(self, q: str, aspekt: bool, max_seiten: int = 5) -> list[dict]:
+        """Die neuesten Festpreis-Angebote ohne Auktionen abrufen."""
+        erste = self._seite(q, aspekt, None, sort="newlyListed", optionen="FIXED_PRICE")
+        total = int(erste.get("total", 0))
+        grenze = max_seiten * 200
+        if total > grenze:
+            self.warnungen.append(f"Sofortkauf „{q}“: nur die neuesten {grenze} von {total}")
+        treffer = list(erste.get("itemSummaries", []))
+        for offset in range(200, min(total, grenze), 200):
+            seite = self._seite(q, aspekt, None, offset=offset,
+                                sort="newlyListed", optionen="FIXED_PRICE")
+            treffer.extend(seite.get("itemSummaries", []))
+        return list({eintrag["itemId"]: eintrag for eintrag in treffer
+                     if "AUCTION" not in eintrag.get("buyingOptions", [])}.values())
 
 
 def _cent(geld: dict | None) -> int | None:
