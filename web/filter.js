@@ -97,7 +97,7 @@ export function filtere(auktionen, filter, jetzt, spielerNachId, vereine, neuSei
 
 /** Wie finder/normalisieren.py: Kleinschreibung, ohne Akzente, nur a-z und 0-9. */
 export function vereinheitliche(text) {
-  return text.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase()
+  return text.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase().replace(/ß/g, 'ss')
     .replace(/[^a-z0-9]+/g, ' ').trim();
 }
 

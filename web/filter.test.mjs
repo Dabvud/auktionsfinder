@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { STANDARD, filtere, findeSpieler, auflage, sofortkaufUmfang } from './filter.js';
+import { STANDARD, filtere, findeSpieler, auflage, sofortkaufUmfang, vereinheitliche } from './filter.js';
 
 const jetzt = new Date('2026-11-06T12:00:00Z');
 const spielerById = {
@@ -226,4 +226,12 @@ test('Sortierung und nur neue seit dem letzten gesehenen Lauf', () => {
   const mitStichtag = (f) => filtere(liste, { ...STANDARD, ...f }, jetzt, spielerById, vereine, '2026-11-05T06:00:00Z').map(a => a.item_id);
   assert.deepEqual(mitStichtag({ nur_neue: true }), ['b', 'c']);
   assert.deepEqual(ids(liste, { nur_neue: true }), ['a', 'b', 'c']); // ohne Stichtag (erster Besuch) kein Filter
+});
+
+test('vereinheitliche macht aus ß wie Python casefold ss', () => {
+  assert.equal(vereinheitliche('Kevin Großkreutz'), 'kevin grosskreutz');
+  assert.deepEqual(
+    sofortkaufUmfang({ gruppe: 'x' }, [{ id: 'k', name: 'Kevin Großkreutz', gruppen: ['x'] }]),
+    { spieler: 1, abfragen: 10 },
+  );
 });

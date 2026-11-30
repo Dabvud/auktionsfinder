@@ -369,7 +369,6 @@ async function speichereSuche(name) {
   const filter = alsSuchfilter(zustand.filter);
   const sofortkauf = $('speichern-sofortkauf');
   const zusatz = sofortkauf.checked && !sofortkauf.disabled ? { sofortkauf: true } : {};
-  sofortkauf.checked = false;
   let id = slug(name);
   try {
     await zustand.gh.aendereJson('daten/suchen.json', daten => {
@@ -381,6 +380,7 @@ async function speichereSuche(name) {
     zustand.suchen.push({ id, name, filter, ...zusatz });
     zustand.aktiveSuche = id;
     baueSuchen();
+    sofortkauf.checked = false;
     $('speichern-form').hidden = true;
   } catch (fehler) {
     $('lauf-text').textContent = `Suche nicht gespeichert: ${fehler.message}`;
