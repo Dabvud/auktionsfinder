@@ -38,6 +38,8 @@
         <button type="submit" class="knopf-haupt">Speichern</button>
         <button type="button" class="knopf-still" id="speichern-abbrechen">Abbrechen</button>
       </div>
+      <label class="schalter"><input id="speichern-sofortkauf" type="checkbox"> auch Sofortkauf</label>
+      <p id="speichern-umfang" class="hinweis" aria-live="polite"></p>
     </form>
   </section>
 
@@ -105,6 +107,7 @@
 
   <nav class="reiter" aria-label="Ansicht">
     <button type="button" class="reiter-knopf" id="reiter-laufend" aria-pressed="true">Laufend</button>
+    <button type="button" class="reiter-knopf" id="reiter-sofortkauf" aria-pressed="false">Sofortkauf</button>
     <button type="button" class="reiter-knopf" id="reiter-archiv" aria-pressed="false">Archiv</button>
     <select id="archiv-monat" class="archiv-monat" hidden aria-label="Tag"></select>
   </nav>

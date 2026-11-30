@@ -1,4 +1,4 @@
-import { STANDARD, filtere, findeSpieler } from './filter.js';
+import { STANDARD, filtere, findeSpieler, sofortkaufUmfang } from './filter.js';
 import { GitHub, repoAusAdresse } from './github.js';
 
 // Jede Kopie der Vorlage arbeitet mit ihrem eigenen Repo; lokal (Test) mit der Vorlage.
@@ -32,6 +32,7 @@ const zustand = {
   suchen: [],
   favoriten: [],
   laufend: [],
+  sofortkauf: [],
   archiv: [],
   tage: [],
   ansicht: 'laufend',
@@ -66,9 +67,10 @@ async function json(pfad, standard) {
 }
 
 async function ladeAlles() {
-  const [status, laufend, spieler, vereine, kartentypen, suchen, favoriten, index] = await Promise.all([
+  const [status, laufend, sofortkauf, spieler, vereine, kartentypen, suchen, favoriten, index] = await Promise.all([
     json('daten/status.json', null),
     json('daten/laufend.json', { auktionen: [] }),
+    json('daten/sofortkauf.json', { auktionen: [] }),
     json('daten/spieler.json', { spieler: [] }),
     json('daten/vereine.json', {}),
     json('daten/kartentypen.json', { typen: {} }),
@@ -77,6 +79,7 @@ async function ladeAlles() {
     json('daten/archiv/index.json', { tage: [] }),
   ]);
   zustand.laufend = laufend.auktionen || [];
+  zustand.sofortkauf = sofortkauf.auktionen || [];
   zustand.spieler = Object.fromEntries((spieler.spieler || []).map(s => [s.id, s]));
   zustand.spielerNachName = new Map((spieler.spieler || []).map(s => [s.name.toLowerCase(), s.id]));
   zustand.vereine = vereine;
@@ -124,7 +127,8 @@ function zeigeStatus(status) {
   if (status.ok) {
     const dauer = Date.parse(status.ende) - Date.parse(status.start);
     if (dauer > 0) schreib(SCHLUESSEL_DAUER, String(dauer + RAHMEN_MS));
-    text.textContent = `Letzte Suche: ${wann}, ${status.gefunden} Auktionen, davon ${status.neu} neu.`;
+    const sofortkauf = status.sofortkauf_gefunden !== undefined ? `, ${status.sofortkauf_gefunden} Sofortkauf` : '';
+    text.textContent = `Letzte Suche: ${wann}, ${status.gefunden} Auktionen, davon ${status.neu} neu${sofortkauf}.`;
   } else {
     text.textContent = `Letzte Suche ${wann} fehlgeschlagen: ${status.fehler}`;
     text.classList.add('fehler');
@@ -252,7 +256,7 @@ function setzeFilterfelder() {
   $('f-text').value = f.text || '';
   $('f-auflage').value = f.max_auflage === null ? '' : String(f.max_auflage);
   $('f-gebote').value = f.gebote || '';
-  $('f-sortierung').value = f.sortierung || 'ende';
+  $('f-sortierung').value = zustand.ansicht === 'sofortkauf' && f.sortierung === 'ende' ? 'neu' : (f.sortierung || 'ende');
   $('f-standort').value = f.standort || '';
   $('f-versand').checked = f.preis_mit_versand;
   $('f-neu').checked = f.nur_neue;
@@ -312,6 +316,7 @@ function baueSuchen() {
     const knopf = document.createElement('button');
     knopf.type = 'button';
     knopf.textContent = suche.name;
+    if (suche.sofortkauf) knopf.append(element('small', '', '+ Sofortkauf'));
     knopf.addEventListener('click', () => wendeSucheAn(suche));
     chip.append(knopf);
     if (lies(SCHLUESSEL_TOKEN)) {
@@ -345,17 +350,35 @@ function slug(text) {
     .replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'suche';
 }
 
+function aktualisiereSpeichernUmfang() {
+  if ($('speichern-form').hidden) return;
+  const f = zustand.filter;
+  const eingrenzung = Boolean(f.spieler || f.verein || f.gruppe || f.liga);
+  const haekchen = $('speichern-sofortkauf');
+  haekchen.disabled = !eingrenzung;
+  if (!eingrenzung) {
+    haekchen.checked = false;
+    $('speichern-umfang').textContent = 'Für Sofortkauf erst Spieler, Verein, Gruppe oder Liga wählen.';
+    return;
+  }
+  const { spieler, abfragen } = sofortkaufUmfang(f, Object.values(zustand.spieler));
+  $('speichern-umfang').textContent = `umfasst ${spieler} Spieler · bis zu ${abfragen} eBay-Abfragen pro Lauf (Grenze 1500)`;
+}
+
 async function speichereSuche(name) {
   const filter = alsSuchfilter(zustand.filter);
+  const sofortkauf = $('speichern-sofortkauf');
+  const zusatz = sofortkauf.checked && !sofortkauf.disabled ? { sofortkauf: true } : {};
+  sofortkauf.checked = false;
   let id = slug(name);
   try {
     await zustand.gh.aendereJson('daten/suchen.json', daten => {
       const suchen = [...(daten.suchen || [])];
       while (suchen.some(s => s.id === id)) id += '-2';
-      suchen.push({ id, name, filter });
+      suchen.push({ id, name, filter, ...zusatz });
       return { ...daten, suchen };
     }, `Suche „${name}“ speichern`);
-    zustand.suchen.push({ id, name, filter });
+    zustand.suchen.push({ id, name, filter, ...zusatz });
     zustand.aktiveSuche = id;
     baueSuchen();
     $('speichern-form').hidden = true;
@@ -524,20 +547,21 @@ function karte(a, jetzt) {
     img.src = bildUrl(a.bild); img.alt = ''; img.loading = 'lazy'; img.decoding = 'async';
     bild.append(img);
   }
-  const uhr = restzeit(a.ende, jetzt);
-  bild.append(element('span', `uhr ${uhr.klasse}`, uhr.text));
+  const uhr = a.ende ? restzeit(a.ende, jetzt) : null;
+  if (uhr) bild.append(element('span', `uhr ${uhr.klasse}`, uhr.text));
   if (zustand.neuSeit && Date.parse(a.zuerst_gesehen) > Date.parse(zustand.neuSeit)) bild.append(element('span', 'neu-marke', 'neu'));
   li.append(bild);
 
   const text = element('div', 'karte-text');
   const preis = element('p', 'preis');
   preis.style.margin = '0';
-  const beendet = a.status === 'beendet' || uhr.klasse === 'vorbei';
+  const beendet = a.status === 'beendet' || uhr?.klasse === 'vorbei';
   const cent = beendet ? (a.endpreis_cent ?? a.preis_cent) : a.preis_cent;
   preis.append(element('strong', '', geld.format(cent / 100)));
   const zusatz = [];
   if (beendet) zusatz.push('zuletzt gesehen');
-  zusatz.push(a.gebote === 1 ? '1 Gebot' : `${a.gebote ?? 0} Gebote`);
+  zusatz.push(zustand.ansicht === 'sofortkauf' ? 'Sofortkauf'
+    : (a.gebote === 1 ? '1 Gebot' : `${a.gebote ?? 0} Gebote`));
   if (a.versand_cent !== null && a.versand_cent !== undefined) {
     zusatz.push(a.versand_cent === 0 ? 'Versand frei' : `+ ${geld.format(a.versand_cent / 100)} Versand`);
   }
@@ -555,7 +579,7 @@ function karte(a, jetzt) {
   if (a.verdaechtig) marken.append(element('li', 'warnung', 'verdächtig'));
   if (marken.childElementCount) text.append(marken);
 
-  text.append(element('p', 'ende', `Ende ${datum.format(new Date(a.ende))}`));
+  if (a.ende) text.append(element('p', 'ende', `Ende ${datum.format(new Date(a.ende))}`));
 
   const link = element('a', 'karte-link', 'Bei eBay öffnen');
   link.href = ebayUrl(a.item_id); link.target = '_blank'; link.rel = 'noopener noreferrer';
@@ -566,23 +590,30 @@ function karte(a, jetzt) {
 
 function zeichne() {
   zaehleFilter();
+  aktualisiereSpeichernUmfang();
   const jetzt = new Date();
-  const quelle = zustand.ansicht === 'laufend' ? zustand.laufend : zustand.archiv;
-  const filter = zustand.ansicht === 'laufend' ? zustand.filter : { ...zustand.filter, ende_in_h: null };
+  const sofortkauf = zustand.ansicht === 'sofortkauf';
+  const quelle = sofortkauf ? zustand.sofortkauf : (zustand.ansicht === 'laufend' ? zustand.laufend : zustand.archiv);
+  const filter = sofortkauf ? { ...zustand.filter, ende_in_h: null, gebote: null,
+    sortierung: zustand.filter.sortierung === 'ende' ? 'neu' : zustand.filter.sortierung,
+  } : (zustand.ansicht === 'laufend' ? zustand.filter : { ...zustand.filter, ende_in_h: null });
   let treffer = filtere(quelle, filter, jetzt, zustand.spieler, zustand.vereine, zustand.neuSeit);
   if (zustand.ansicht === 'archiv' && filter.sortierung === 'ende') treffer = treffer.reverse();
 
   const liste = $('liste');
   if (!treffer.length) {
     const leer = element('li', 'leer', quelle.length
-      ? 'Keine Auktion passt zu diesen Filtern. Filter lockern oder zurücksetzen.'
-      : (zustand.ansicht === 'laufend' ? 'Noch keine Auktionen gefunden. Nach dem nächsten Suchlauf erscheinen sie hier.'
-        : 'Für diesen Tag ist im Archiv noch nichts.'));
+      ? (sofortkauf ? 'Kein Angebot passt zu diesen Filtern. Filter lockern oder zurücksetzen.'
+        : 'Keine Auktion passt zu diesen Filtern. Filter lockern oder zurücksetzen.')
+      : (sofortkauf ? 'Noch keine Sofortkauf-Angebote. Eine Suche mit „auch Sofortkauf“ speichern; nach dem nächsten Suchlauf erscheinen sie hier.'
+        : (zustand.ansicht === 'laufend' ? 'Noch keine Auktionen gefunden. Nach dem nächsten Suchlauf erscheinen sie hier.'
+          : 'Für diesen Tag ist im Archiv noch nichts.')));
     liste.replaceChildren(leer);
   } else {
     liste.replaceChildren(...treffer.slice(0, zustand.angezeigt).map(a => karte(a, jetzt.getTime())));
   }
-  $('treffer-text').textContent = treffer.length === 1 ? '1 Auktion' : `${treffer.length} Auktionen`;
+  $('treffer-text').textContent = sofortkauf ? (treffer.length === 1 ? '1 Angebot' : `${treffer.length} Angebote`)
+    : (treffer.length === 1 ? '1 Auktion' : `${treffer.length} Auktionen`);
   $('mehr').hidden = treffer.length <= zustand.angezeigt;
 }
 
@@ -654,6 +685,7 @@ function verdrahte() {
 
   $('suche-speichern').addEventListener('click', () => {
     $('speichern-form').hidden = false;
+    aktualisiereSpeichernUmfang();
     $('speichern-name').focus();
   });
   $('speichern-abbrechen').addEventListener('click', () => { $('speichern-form').hidden = true; });
@@ -666,9 +698,13 @@ function verdrahte() {
   const reiter = async ansicht => {
     zustand.ansicht = ansicht; zustand.angezeigt = SEITE;
     $('reiter-laufend').setAttribute('aria-pressed', String(ansicht === 'laufend'));
+    $('reiter-sofortkauf').setAttribute('aria-pressed', String(ansicht === 'sofortkauf'));
     $('reiter-archiv').setAttribute('aria-pressed', String(ansicht === 'archiv'));
     $('archiv-monat').hidden = ansicht !== 'archiv';
-    $('f-zeit-label').hidden = ansicht === 'archiv';
+    $('f-zeit-label').hidden = ansicht !== 'laufend';
+    $('f-gebote').closest('label').hidden = ansicht === 'sofortkauf';
+    $('f-sortierung').querySelector('option[value="ende"]').hidden = ansicht === 'sofortkauf';
+    setzeFilterfelder();
     if (ansicht === 'archiv') {
       const monat = $('archiv-monat');
       if (!monat.options.length) {
@@ -680,6 +716,7 @@ function verdrahte() {
     zeichne();
   };
   $('reiter-laufend').addEventListener('click', () => reiter('laufend'));
+  $('reiter-sofortkauf').addEventListener('click', () => reiter('sofortkauf'));
   $('reiter-archiv').addEventListener('click', () => reiter('archiv'));
   $('archiv-monat').addEventListener('change', async () => { await ladeArchiv(); zeichne(); });
   $('mehr').addEventListener('click', () => { zustand.angezeigt += SEITE; zeichne(); });
