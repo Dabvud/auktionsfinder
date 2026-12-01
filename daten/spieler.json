@@ -8847,6 +8847,16 @@
     {
      "verein": "cf-estrela-da-amadora",
      "von": 2026,
+     "bis": 2026
+    },
+    {
+     "verein": "tsg-1899-hoffenheim",
+     "von": 2026,
+     "bis": 2026
+    },
+    {
+     "verein": "cf-estrela-da-amadora",
+     "von": 2026,
      "bis": null
     }
    ],
@@ -23807,6 +23817,16 @@
     {
      "verein": "toulouse-fc",
      "von": 2026,
+     "bis": 2026
+    },
+    {
+     "verein": "coventry-city-fc",
+     "von": 2026,
+     "bis": 2026
+    },
+    {
+     "verein": "toulouse-fc",
+     "von": 2026,
      "bis": null
     }
    ],
@@ -24944,6 +24964,16 @@
    "name": "Raúl",
    "suchnamen": [],
    "vereine": [
+    {
+     "verein": "ca-osasuna",
+     "von": 2026,
+     "bis": 2026
+    },
+    {
+     "verein": "real-madrid-cf",
+     "von": 2026,
+     "bis": 2026
+    },
     {
      "verein": "ca-osasuna",
      "von": 2026,
@@ -28857,6 +28887,16 @@
     {
      "verein": "cd-santa-clara",
      "von": 2026,
+     "bis": 2026
+    },
+    {
+     "verein": "valencia-cf",
+     "von": 2026,
+     "bis": 2026
+    },
+    {
+     "verein": "cd-santa-clara",
+     "von": 2026,
      "bis": null
     }
    ],
@@ -32604,6 +32644,16 @@
    "name": "Wesley",
    "suchnamen": [],
    "vereine": [
+    {
+     "verein": "as-roma",
+     "von": 2026,
+     "bis": 2026
+    },
+    {
+     "verein": "cd-nacional",
+     "von": 2026,
+     "bis": 2026
+    },
     {
      "verein": "as-roma",
      "von": 2026,
@@ -39292,6 +39342,16 @@
     {
      "verein": "gil-vicente-fc",
      "von": 2026,
+     "bis": 2026
+    },
+    {
+     "verein": "us-lecce",
+     "von": 2026,
+     "bis": 2026
+    },
+    {
+     "verein": "gil-vicente-fc",
+     "von": 2026,
      "bis": null
     }
    ],
@@ -43969,6 +44029,16 @@
    "name": "Mohamed Bamba",
    "suchnamen": [],
    "vereine": [
+    {
+     "verein": "fc-lorient",
+     "von": 2026,
+     "bis": 2026
+    },
+    {
+     "verein": "gil-vicente-fc",
+     "von": 2026,
+     "bis": 2026
+    },
     {
      "verein": "fc-lorient",
      "von": 2026,
@@ -55497,6 +55567,11 @@
     {
      "verein": "sporting-clube-de-portugal",
      "von": 2026,
+     "bis": 2026
+    },
+    {
+     "verein": "cd-santa-clara",
+     "von": 2026,
      "bis": null
     }
    ],
@@ -56387,6 +56462,16 @@
     {
      "verein": "sporting-clube-de-braga",
      "von": 2026,
+     "bis": 2026
+    },
+    {
+     "verein": "gd-estoril-praia",
+     "von": 2026,
+     "bis": 2026
+    },
+    {
+     "verein": "sporting-clube-de-braga",
+     "von": 2026,
      "bis": null
     }
    ],
@@ -56707,6 +56792,16 @@
     {
      "verein": "cd-santa-clara",
      "von": 2026,
+     "bis": 2026
+    },
+    {
+     "verein": "moreirense-fc",
+     "von": 2026,
+     "bis": 2026
+    },
+    {
+     "verein": "cd-santa-clara",
+     "von": 2026,
      "bis": null
     }
    ],
@@ -56982,6 +57077,16 @@
     {
      "verein": "cs-maritimo",
      "von": 2026,
+     "bis": 2026
+    },
+    {
+     "verein": "moreirense-fc",
+     "von": 2026,
+     "bis": 2026
+    },
+    {
+     "verein": "cs-maritimo",
+     "von": 2026,
      "bis": null
     }
    ],
@@ -57189,6 +57294,16 @@
    "name": "Pedro Santos",
    "suchnamen": [],
    "vereine": [
+    {
+     "verein": "fc-arouca",
+     "von": 2026,
+     "bis": 2026
+    },
+    {
+     "verein": "fc-famalicao",
+     "von": 2026,
+     "bis": 2026
+    },
     {
      "verein": "fc-arouca",
      "von": 2026,
@@ -62496,6 +62611,336 @@
     }
    ],
    "liga": "PPL",
+   "gruppen": [],
+   "quelle": "football-data"
+  },
+  {
+   "id": "fd-304317",
+   "name": "Toni Langsteiner",
+   "suchnamen": [],
+   "vereine": [
+    {
+     "verein": "rb-leipzig",
+     "von": 2026,
+     "bis": null
+    }
+   ],
+   "liga": "BL1",
+   "gruppen": [],
+   "quelle": "football-data"
+  },
+  {
+   "id": "fd-304210",
+   "name": "Dino Kaiser",
+   "suchnamen": [],
+   "vereine": [
+    {
+     "verein": "fulham-fc",
+     "von": 2026,
+     "bis": null
+    }
+   ],
+   "liga": "PL",
+   "gruppen": [],
+   "quelle": "football-data"
+  },
+  {
+   "id": "fd-304337",
+   "name": "Joe Cowan",
+   "suchnamen": [],
+   "vereine": [
+    {
+     "verein": "sunderland-afc",
+     "von": 2026,
+     "bis": null
+    }
+   ],
+   "liga": "PL",
+   "gruppen": [],
+   "quelle": "football-data"
+  },
+  {
+   "id": "fd-272687",
+   "name": "Luca Williams-Barnett",
+   "suchnamen": [],
+   "vereine": [
+    {
+     "verein": "tottenham-hotspur-fc",
+     "von": 2026,
+     "bis": null
+    }
+   ],
+   "liga": "PL",
+   "gruppen": [],
+   "quelle": "football-data"
+  },
+  {
+   "id": "fd-304343",
+   "name": "Charlie Walker-Smith",
+   "suchnamen": [],
+   "vereine": [
+    {
+     "verein": "crystal-palace-fc",
+     "von": 2026,
+     "bis": null
+    }
+   ],
+   "liga": "PL",
+   "gruppen": [],
+   "quelle": "football-data"
+  },
+  {
+   "id": "fd-304190",
+   "name": "Makar Kotovshchikov",
+   "suchnamen": [],
+   "vereine": [
+    {
+     "verein": "rcd-espanyol-de-barcelona",
+     "von": 2026,
+     "bis": null
+    }
+   ],
+   "liga": "PD",
+   "gruppen": [],
+   "quelle": "football-data"
+  },
+  {
+   "id": "fd-304326",
+   "name": "Òscar Gistau",
+   "suchnamen": [],
+   "vereine": [
+    {
+     "verein": "fc-barcelona",
+     "von": 2026,
+     "bis": null
+    }
+   ],
+   "liga": "PD",
+   "gruppen": [],
+   "quelle": "football-data"
+  },
+  {
+   "id": "fd-304410",
+   "name": "Sergio Barrera",
+   "suchnamen": [],
+   "vereine": [
+    {
+     "verein": "villarreal-cf",
+     "von": 2026,
+     "bis": null
+    }
+   ],
+   "liga": "PD",
+   "gruppen": [],
+   "quelle": "football-data"
+  },
+  {
+   "id": "fd-304412",
+   "name": "Adrián Pérez",
+   "suchnamen": [],
+   "vereine": [
+    {
+     "verein": "sevilla-fc",
+     "von": 2026,
+     "bis": null
+    }
+   ],
+   "liga": "PD",
+   "gruppen": [],
+   "quelle": "football-data"
+  },
+  {
+   "id": "fd-304245",
+   "name": "Marc Scuri",
+   "suchnamen": [],
+   "vereine": [
+    {
+     "verein": "sevilla-fc",
+     "von": 2026,
+     "bis": null
+    }
+   ],
+   "liga": "PD",
+   "gruppen": [],
+   "quelle": "football-data"
+  },
+  {
+   "id": "fd-304244",
+   "name": "Tamiou Kpebane",
+   "suchnamen": [],
+   "vereine": [
+    {
+     "verein": "sevilla-fc",
+     "von": 2026,
+     "bis": null
+    }
+   ],
+   "liga": "PD",
+   "gruppen": [],
+   "quelle": "football-data"
+  },
+  {
+   "id": "fd-304443",
+   "name": "Fabio Pandolfi",
+   "suchnamen": [],
+   "vereine": [
+    {
+     "verein": "ac-milan",
+     "von": 2026,
+     "bis": null
+    }
+   ],
+   "liga": "SA",
+   "gruppen": [],
+   "quelle": "football-data"
+  },
+  {
+   "id": "fd-304266",
+   "name": "Kwesi Badori",
+   "suchnamen": [],
+   "vereine": [
+    {
+     "verein": "bologna-fc-1909",
+     "von": 2026,
+     "bis": null
+    }
+   ],
+   "liga": "SA",
+   "gruppen": [],
+   "quelle": "football-data"
+  },
+  {
+   "id": "fd-304314",
+   "name": "Cristian Mazzara",
+   "suchnamen": [],
+   "vereine": [
+    {
+     "verein": "como-1907",
+     "von": 2026,
+     "bis": null
+    }
+   ],
+   "liga": "SA",
+   "gruppen": [],
+   "quelle": "football-data"
+  },
+  {
+   "id": "fd-304234",
+   "name": "Kevin Fustini",
+   "suchnamen": [],
+   "vereine": [
+    {
+     "verein": "como-1907",
+     "von": 2026,
+     "bis": null
+    }
+   ],
+   "liga": "SA",
+   "gruppen": [],
+   "quelle": "football-data"
+  },
+  {
+   "id": "fd-304384",
+   "name": "Mamadou Diallo",
+   "suchnamen": [],
+   "vereine": [
+    {
+     "verein": "angers-sco",
+     "von": 2026,
+     "bis": null
+    }
+   ],
+   "liga": "FL1",
+   "gruppen": [],
+   "quelle": "football-data"
+  },
+  {
+   "id": "fd-304267",
+   "name": "Ianis Sacko",
+   "suchnamen": [],
+   "vereine": [
+    {
+     "verein": "angers-sco",
+     "von": 2026,
+     "bis": null
+    }
+   ],
+   "liga": "FL1",
+   "gruppen": [],
+   "quelle": "football-data"
+  },
+  {
+   "id": "fd-304192",
+   "name": "Bocar Wade",
+   "suchnamen": [],
+   "vereine": [
+    {
+     "verein": "le-havre-ac",
+     "von": 2026,
+     "bis": null
+    }
+   ],
+   "liga": "FL1",
+   "gruppen": [],
+   "quelle": "football-data"
+  },
+  {
+   "id": "fd-304316",
+   "name": "Léopold Joursky",
+   "suchnamen": [],
+   "vereine": [
+    {
+     "verein": "racing-club-de-lens",
+     "von": 2026,
+     "bis": null
+    }
+   ],
+   "liga": "FL1",
+   "gruppen": [],
+   "quelle": "football-data"
+  },
+  {
+   "id": "fd-304248",
+   "name": "Ilies Belmokhtar",
+   "suchnamen": [],
+   "vereine": [
+    {
+     "verein": "as-monaco-fc",
+     "von": 2026,
+     "bis": null
+    }
+   ],
+   "liga": "FL1",
+   "gruppen": [],
+   "quelle": "football-data"
+  },
+  {
+   "id": "fd-304247",
+   "name": "Jesse Tetteroo",
+   "suchnamen": [],
+   "vereine": [
+    {
+     "verein": "fc-groningen",
+     "von": 2026,
+     "bis": null
+    }
+   ],
+   "liga": "DED",
+   "gruppen": [],
+   "quelle": "football-data"
+  },
+  {
+   "id": "fd-304379",
+   "name": "Amine Mahdar",
+   "suchnamen": [],
+   "vereine": [
+    {
+     "verein": "telstar-1963",
+     "von": 2026,
+     "bis": null
+    }
+   ],
+   "liga": "DED",
    "gruppen": [],
    "quelle": "football-data"
   }
